@@ -10,8 +10,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-import frb.axeron.data.ApkChangedListener;
-import frb.axeron.data.ApkChangedObservers;
+import frb.axeron.shared.ApkChangedListener;
+import frb.axeron.shared.ApkChangedObservers;
 import moe.shizuku.starter.ServiceStarter;
 import rikka.hidden.compat.PackageManagerApis;
 import rikka.hidden.compat.UserManagerApis;

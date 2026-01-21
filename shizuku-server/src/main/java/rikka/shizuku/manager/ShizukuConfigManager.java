@@ -24,8 +24,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import frb.axeron.data.AxeronConstant;
-import frb.axeron.data.PathHelper;
+import frb.axeron.shared.AxeronConstant;
+import frb.axeron.shared.PathHelper;
 import kotlin.collections.ArraysKt;
 import rikka.hidden.compat.PackageManagerApis;
 import rikka.hidden.compat.UserManagerApis;
