@@ -1,4 +1,4 @@
-package rikka.shizuku.shell;
+package frb.axeron.shell;
 
 import android.app.ActivityManagerNative;
 import android.app.IActivityManager;
@@ -16,14 +16,13 @@ import android.system.Os;
 import android.text.TextUtils;
 
 import java.io.File;
-import java.util.Objects;
 
 import dalvik.system.BaseDexClassLoader;
+import frb.axeron.server.ServerConstants;
 import rikka.hidden.compat.PackageManagerApis;
 import stub.dalvik.system.VMRuntimeHidden;
 
-public class ShizukuShellLoader {
-
+public class ShellLoader {
     private static String[] args;
     private static String callingPackage;
     private static Handler handler;
@@ -53,11 +52,6 @@ public class ShizukuShellLoader {
         Bundle data = new Bundle();
         data.putBinder("binder", receiverBinder);
 
-        Intent intent = new Intent("rikka.shizuku.intent.action.REQUEST_BINDER")
-                .setPackage("frb.axeron.manager")
-                .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
-                .putExtra("data", data);
-
         IBinder amBinder = ServiceManager.getService("activity");
         IActivityManager am;
         if (Build.VERSION.SDK_INT >= 26) {
@@ -71,29 +65,17 @@ public class ShizukuShellLoader {
         //  com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:18972)
         //  com.android.server.am.ActivityManagerService.broadcastIntent(ActivityManagerService.java:19703)
         //
-        try {
-            am.broadcastIntent(null, intent, null, null, 0, null, null,
-                    null, -1, null, true, false, 0);
-        } catch (Throwable e) {
-            if ((Build.VERSION.SDK_INT != Build.VERSION_CODES.O && Build.VERSION.SDK_INT != Build.VERSION_CODES.O_MR1)
-                    || !Objects.equals(e.getMessage(), "Calling application did not provide package name")) {
-                throw e;
-            }
 
-            System.err.println("broadcastIntent fails on Android 8.0 or 8.1, fallback to startActivity");
-            System.err.flush();
+        Intent activityIntent = Intent.createChooser(
+                new Intent(ServerConstants.REQUEST_BINDER_ACTION)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
+                        .putExtra("data", data),
+                "Request binder from AxeronShell"
+        );
 
-            Intent activityIntent = Intent.createChooser(
-                    new Intent("rikka.shizuku.intent.action.REQUEST_BINDER")
-                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
-                            .putExtra("data", data),
-                    "Request binder from Shizuku"
-            );
-
-            am.startActivityAsUser(null, callingPackage, activityIntent, null, null, null, 0, 0, null, null, Os.getuid() / 100000);
-        }
+        am.startActivityAsUser(null, callingPackage, activityIntent, null, null, null, 0, 0, null, null, Os.getuid() / 100000);
     }
 
     private static void onBinderReceived(IBinder binder, String sourceDir) {
@@ -106,7 +88,7 @@ public class ShizukuShellLoader {
 
         try {
             var classLoader = new BaseDexClassLoader(sourceDir, null, librarySearchPath, ClassLoader.getSystemClassLoader());
-            Class<?> cls = classLoader.loadClass("rikka.shizuku.shell.Shell");
+            Class<?> cls = classLoader.loadClass("frb.axeron.server.shell.Shell");
             cls.getDeclaredMethod("main", String[].class, String.class, IBinder.class, Handler.class)
                     .invoke(null, args, callingPackage, binder, handler);
         } catch (ClassNotFoundException tr) {
@@ -122,21 +104,21 @@ public class ShizukuShellLoader {
     }
 
     public static void main(String[] args) {
-        ShizukuShellLoader.args = args;
+        ShellLoader.args = args;
 
         String packageName;
         var pkg = PackageManagerApis.getPackagesForUidNoThrow(Os.getuid());
         if (pkg.size() == 1) {
             packageName = pkg.get(0);
         } else {
-            packageName = System.getenv("RISH_APPLICATION_ID");
+            packageName = System.getenv("APPLICATION_ID");
             if (TextUtils.isEmpty(packageName) || "PKG".equals(packageName)) {
-                abort("RISH_APPLICATION_ID is not set, set this environment variable to the id of current application (package name)");
+                abort("APPLICATION_ID is not set, set this environment variable to the id of current application (package name)");
                 System.exit(1);
             }
         }
 
-        ShizukuShellLoader.callingPackage = packageName;
+        ShellLoader.callingPackage = packageName;
 
         if (Looper.getMainLooper() == null) {
             Looper.prepareMainLooper();
@@ -154,8 +136,8 @@ public class ShizukuShellLoader {
 
         handler.postDelayed(() -> abort(
                 String.format(
-                        "Request timeout. The connection between the current app (%1$s) and Shizuku app may be blocked by your system. " +
-                                "Please disable all battery optimization features for both current app (%1$s) and Shizuku app.",
+                        "Request timeout. The connection between the current app (%1$s) and AxManager app may be blocked by your system. " +
+                                "Please disable all battery optimization features for both current app (%1$s) and AxManager app.",
                         packageName)
         ), 5000);
 

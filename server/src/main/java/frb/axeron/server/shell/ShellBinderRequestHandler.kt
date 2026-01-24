@@ -1,23 +1,24 @@
-package rikka.shizuku.shell
+package frb.axeron.server.shell
 
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import android.os.Parcel
+import frb.axeron.server.ServerConstants
 import rikka.shizuku.Shizuku
 import rikka.shizuku.server.Service.LOGGER
 
 object ShellBinderRequestHandler {
 
     fun handleRequest(context: Context, intent: Intent): Boolean {
-        if (intent.action != "rikka.shizuku.intent.action.REQUEST_BINDER") {
+        if (intent.action != ServerConstants.REQUEST_BINDER_ACTION) {
             return false
         }
 
         val binder = intent.getBundleExtra("data")?.getBinder("binder") ?: return false
         val shizukuBinder = Shizuku.getBinder()
         if (shizukuBinder == null) {
-            LOGGER.w("Binder not received or Shizuku service not running")
+            LOGGER.w("Binder not received or AxManager service not running")
         }
 
         val data = Parcel.obtain()

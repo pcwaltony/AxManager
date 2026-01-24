@@ -1,4 +1,4 @@
-package rikka.shizuku.shell;
+package frb.axeron.server.shell;
 
 import android.content.pm.PackageManager;
 import android.os.Handler;
@@ -17,7 +17,7 @@ public class Shell extends Rish {
         Shizuku.addBinderReceivedListenerSticky(() -> {
             int version = Shizuku.getVersion();
             if (version < 12) {
-                System.err.println("Rish requires server 12 (running " + version + ")");
+                System.err.println("AxeronShell requires server 12 (running " + version + ")");
                 System.err.flush();
                 System.exit(1);
             }
